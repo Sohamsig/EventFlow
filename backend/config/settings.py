@@ -173,8 +173,14 @@ REST_FRAMEWORK = {
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "EventFlow API",
-    "DESCRIPTION": "Event booking and operations platform API",
+    "DESCRIPTION": (
+        "EventFlow is an event booking and operations platform. "
+        "This API supports authentication, event discovery, "
+        "ticket booking, and booking management."
+    ),
     "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
 }
 
 
