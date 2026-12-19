@@ -17,10 +17,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class EventSerializer(serializers.ModelSerializer):
-    organizer_email = serializers.EmailField(
-        source="organizer.email",
-        read_only=True,
-    )
+    organizer_email = serializers.SerializerMethodField()
 
     category_name = serializers.CharField(
         source="category.name",
@@ -55,6 +52,21 @@ class EventSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def get_organizer_email(self, obj):
+        request = self.context.get("request")
+        if request is None:
+            return None
+
+        user = request.user
+
+        if not user.is_authenticated:
+            return None
+
+        if user.role == "ADMIN" or obj.organizer_id == user.id:
+            return obj.organizer.email
+
+        return None
 
     def validate_capacity(self, value):
         if value <= 0:

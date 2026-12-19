@@ -551,6 +551,44 @@ class EventAPITests(APITestCase):
         event.refresh_from_db()
         self.assertEqual(event.title, "Updated Conference")
 
+
+    def test_anonymous_users_cannot_see_organizer_email(self):
+        event = self.create_event(status_value=Event.Status.PUBLISHED)
+        response = self.client.get(
+            reverse("event-detail", kwargs={"pk": event.id})
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data["organizer_email"])
+
+    def test_organizer_can_see_own_email(self):
+        event = self.create_event()
+        self.client.force_authenticate(user=self.organizer)
+        response = self.client.get(
+            reverse("event-detail", kwargs={"pk": event.id})
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["organizer_email"], self.organizer.email)
+
+    def test_admin_can_see_organizer_email(self):
+        event = self.create_event(status_value=Event.Status.PUBLISHED)
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.get(
+            reverse("event-detail", kwargs={"pk": event.id})
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["organizer_email"], self.organizer.email)
+
+    def test_organizer_can_publish_own_draft_event(self):
+        event = self.create_event(status_value=Event.Status.DRAFT)
+        self.client.force_authenticate(user=self.organizer)
+        response = self.client.patch(
+            reverse("event-detail", kwargs={"pk": event.id}),
+            {"status": Event.Status.PUBLISHED},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        event.refresh_from_db()
+        self.assertEqual(event.status, Event.Status.PUBLISHED)
     def test_organizer_cannot_update_another_organizers_event(self):
         event = self.create_event(
             organizer=self.another_organizer,
