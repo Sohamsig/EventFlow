@@ -51,7 +51,6 @@ class EventSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "organizer",
-            "status",
             "is_active",
             "created_at",
             "updated_at",
@@ -92,3 +91,38 @@ class EventSerializer(serializers.ModelSerializer):
             })
 
         return attrs
+
+    def validate_status(self, value):
+        # New events must always start as drafts.
+        if self.instance is None:
+            if value != Event.Status.DRAFT:
+                raise serializers.ValidationError(
+                    "New events must be created with DRAFT status."
+                )
+            return value
+
+        current_status = self.instance.status
+
+        # Allow submitting the existing status without a transition.
+        if value == current_status:
+            return value
+
+        allowed_transitions = {
+            Event.Status.DRAFT: [
+                Event.Status.PUBLISHED,
+                Event.Status.CANCELLED,
+            ],
+            Event.Status.PUBLISHED: [
+                Event.Status.CANCELLED,
+                Event.Status.COMPLETED,
+            ],
+            Event.Status.CANCELLED: [],
+            Event.Status.COMPLETED: [],
+        }
+
+        if value not in allowed_transitions[current_status]:
+            raise serializers.ValidationError(
+                f"Cannot transition event from {current_status} to {value}."
+            )
+
+        return value

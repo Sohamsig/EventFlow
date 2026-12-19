@@ -320,9 +320,7 @@ components:
           maximum: 2147483647
           minimum: 0
         status:
-          allOf:
-          - $ref: '#/components/schemas/StatusEnum'
-          readOnly: true
+          $ref: '#/components/schemas/StatusEnum'
         is_active:
           type: boolean
           readOnly: true
@@ -346,7 +344,6 @@ components:
       - organizer
       - organizer_email
       - start_datetime
-      - status
       - title
       - updated_at
       - venue
@@ -379,6 +376,8 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        status:
+          $ref: '#/components/schemas/StatusEnum'
       required:
       - capacity
       - category
@@ -439,6 +438,8 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        status:
+          $ref: '#/components/schemas/StatusEnum'
     Register:
       type: object
       properties:

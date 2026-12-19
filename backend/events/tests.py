@@ -42,6 +42,112 @@ class EventSerializerTests(TestCase):
             "capacity": 200,
         }
 
+
+    def test_new_event_cannot_be_created_as_published(self):
+        data = {
+            **self.valid_data,
+            "status": Event.Status.PUBLISHED,
+        }
+
+        serializer = EventSerializer(data=data)
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("status", serializer.errors)
+
+    def test_draft_event_can_be_published(self):
+        event = Event.objects.create(
+            **{
+                key: value
+                for key, value in self.valid_data.items()
+                if key != "category"
+            },
+            organizer=self.organizer,
+            category=self.category,
+        )
+
+        serializer = EventSerializer(
+            instance=event,
+            data={"status": Event.Status.PUBLISHED},
+            partial=True,
+        )
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+
+        updated_event = serializer.save()
+
+        self.assertEqual(
+            updated_event.status,
+            Event.Status.PUBLISHED,
+        )
+
+    def test_published_event_can_be_completed(self):
+        event = Event.objects.create(
+            **{
+                key: value
+                for key, value in self.valid_data.items()
+                if key != "category"
+            },
+            organizer=self.organizer,
+            category=self.category,
+            status=Event.Status.PUBLISHED,
+        )
+
+        serializer = EventSerializer(
+            instance=event,
+            data={"status": Event.Status.COMPLETED},
+            partial=True,
+        )
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        serializer.save()
+
+        event.refresh_from_db()
+
+        self.assertEqual(event.status, Event.Status.COMPLETED)
+
+    def test_completed_event_cannot_be_published_again(self):
+        event = Event.objects.create(
+            **{
+                key: value
+                for key, value in self.valid_data.items()
+                if key != "category"
+            },
+            organizer=self.organizer,
+            category=self.category,
+            status=Event.Status.COMPLETED,
+        )
+
+        serializer = EventSerializer(
+            instance=event,
+            data={"status": Event.Status.PUBLISHED},
+            partial=True,
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("status", serializer.errors)
+
+    def test_cancelled_event_cannot_return_to_draft(self):
+        event = Event.objects.create(
+            **{
+                key: value
+                for key, value in self.valid_data.items()
+                if key != "category"
+            },
+            organizer=self.organizer,
+            category=self.category,
+            status=Event.Status.CANCELLED,
+        )
+
+        serializer = EventSerializer(
+            instance=event,
+            data={"status": Event.Status.DRAFT},
+            partial=True,
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("status", serializer.errors)
+
+
     def test_valid_event_data(self):
         serializer = EventSerializer(data=self.valid_data)
 
