@@ -1,0 +1,94 @@
+
+from rest_framework import serializers
+
+from .models import Category, Event
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = [
+            "id",
+            "name",
+            "description",
+            "is_active",
+        ]
+        read_only_fields = ["id"]
+
+
+class EventSerializer(serializers.ModelSerializer):
+    organizer_email = serializers.EmailField(
+        source="organizer.email",
+        read_only=True,
+    )
+
+    category_name = serializers.CharField(
+        source="category.name",
+        read_only=True,
+    )
+
+    class Meta:
+        model = Event
+        fields = [
+            "id",
+            "title",
+            "description",
+            "organizer",
+            "organizer_email",
+            "category",
+            "category_name",
+            "venue",
+            "location",
+            "start_datetime",
+            "end_datetime",
+            "capacity",
+            "status",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "organizer",
+            "status",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]
+
+    def validate_capacity(self, value):
+        if value <= 0:
+            raise serializers.ValidationError(
+                "Event capacity must be greater than zero."
+            )
+        return value
+
+    def validate_category(self, value):
+        if not value.is_active:
+            raise serializers.ValidationError(
+                "Cannot assign an inactive category to an event."
+            )
+        return value
+
+    def validate(self, attrs):
+        start_datetime = attrs.get(
+            "start_datetime",
+            getattr(self.instance, "start_datetime", None),
+        )
+
+        end_datetime = attrs.get(
+            "end_datetime",
+            getattr(self.instance, "end_datetime", None),
+        )
+
+        if (
+            start_datetime
+            and end_datetime
+            and end_datetime <= start_datetime
+        ):
+            raise serializers.ValidationError({
+                "end_datetime": "Event end time must be after start time."
+            })
+
+        return attrs

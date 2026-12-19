@@ -15,6 +15,9 @@ urlpatterns = [
     # OpenAPI schema
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
 
+    # Event Management APIs
+    path("api/v1/events/", include("events.urls")),
+
     # API documentation
     path(
         "api/docs/",
