@@ -298,6 +298,7 @@ components:
           type: string
           format: email
           readOnly: true
+          nullable: true
         category:
           type: integer
         category_name:

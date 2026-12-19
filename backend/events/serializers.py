@@ -17,7 +17,9 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class EventSerializer(serializers.ModelSerializer):
-    organizer_email = serializers.SerializerMethodField()
+    organizer_email = serializers.SerializerMethodField(
+        allow_null=True,
+    )
 
     category_name = serializers.CharField(
         source="category.name",
